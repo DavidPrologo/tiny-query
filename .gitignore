@@ -1,0 +1,43 @@
+# Dependências
+node_modules/
+jspm_packages/
+
+# Compilação (TypeScript)
+# Ignora a pasta onde o código transpilado é gerado
+dist/
+out/
+*.tsbuildinfo
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+logs/
+*.log
+
+# Testes
+# Se usar cobertura de testes (Vitest/Jest)
+coverage/
+.vitest/
+
+# IDEs e Editores
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# Sistema Operacional
+.DS_Store
+Thumbs.db
+
+# Configurações de Ambiente (Segurança)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+package-lock.json
