@@ -1,53 +1,59 @@
-// src/index.ts
 import { Lexer } from './lexer/Lexer';
 import { Parser } from './parser/Parser';
-import { Interpreter, OutputFormat } from './interpreter/Interpreter';
-import { TableRow } from './types';
+import { Interpreter } from './interpreter/Interpreter';
 
 /**
- * Motor Principal: Retorna sempre Array de Arrays (Padrão Sheets)
+ * TinyQuery - O motor de busca para Arrays e Google Sheets
+ * @param query String SQL-like (ex: SELECT * WHERE valor > 100)
+ * @param data Array de arrays (matriz do Sheets)
+ * @returns Matriz processada com headers
  */
-export function TinyQuery(query: string, ...intervals: any[][][]): any[][] {
+export function TinyQuery(query: string, data: any[][]): any[][] {
   try {
-    const tokens = new Lexer(query).tokenize();
-    const ast = new Parser(tokens).parse();
+    // 1. Análise Léxica: Transforma a string em tokens
+    const lexer = new Lexer(query);
+    const tokens = lexer.tokenize();
 
-    const tables: Record<string, TableRow[]> = {};
-    intervals.forEach((grid, index) => {
-      if (!grid || grid.length === 0) return;
-      const headers = grid[0];
-      const dataRows = grid.slice(1);
+    // 2. Análise Sintática: Transforma tokens em uma Árvore de Sintaxe Abstrata (AST)
+    const parser = new Parser(tokens);
+    const ast = parser.parse();
 
-      tables[index === 0 ? "p" : `p${index}`] = dataRows.map(row => {
-        const obj: TableRow = {};
-        headers.forEach((header, i) => obj[header] = row[i] ?? null);
-        return obj;
-      });
-    });
+    // Debug opcional para acompanhar a lógica no terminal
+    // console.log("DEBUG AST:", JSON.stringify(ast, null, 2));
 
-    const interpreter = new Interpreter(ast, tables);
-    return interpreter.execute('ARRAY'); // Sempre retorna matriz
+    // 3. Execução: Processa os dados com base na AST
+    const interpreter = new Interpreter(ast);
+    const result = interpreter.execute(data);
+
+    return result;
   } catch (error: any) {
-    return [["Error"], [error.message]];
+    console.error("TinyQuery Execution Error:");
+    // Retorna uma matriz com o erro para que o console.table no index.ts mostre o problema
+    return [
+      ["Error"],
+      [error.message || "Unknown error occurred"]
+    ];
   }
 }
 
-/**
- * Wrapper para desenvolvedores: Facilita a vida no JS/TS
- */
-export function TinyQueryJs(query: string, format: 'JSON' | 'OBJECTS', ...intervals: any[][][]): any {
-  const matrix = TinyQuery(query, ...intervals);
-  
-  if (matrix.length === 0 || matrix[0][0] === "Error") return matrix;
+// Caso você esteja usando em um ambiente sem módulos (Node direto):
+export default TinyQuery;
 
-  const headers = matrix[0];
-  const data = matrix.slice(1);
 
-  const results = data.map(row => {
-    const obj: any = {};
-    headers.forEach((h, i) => obj[h] = row[i]);
-    return obj;
-  });
+const mockDados = [
+  ["id", "cliente", "vencimento", "valor"],
+  [1, "Oficina do João", "2026-04-10", 1500.00],
+  [2, "Padaria Silva", "2026-04-15", 800.50],
+  [3, "Mercado Central", "2026-04-15", 230.00],
+  [3, "Mercado Central", "2026-04-08", 2350.00],
+  [3, "Mercado Central", "2026-04-10", 6300.00],
+  [3, "Mercado Central", "2026-04-05", 4300.00],
+];
 
-  return format === 'JSON' ? JSON.stringify(results) : results;
-}
+const sql = "SELECT cliente, valor, vencimento "+
+            "WHERE vencimento > DATE '2026-04-01' "+
+            "ORDER BY vencimento ASC, valor ASC ";
+
+const output = TinyQuery(sql, mockDados);
+console.table(output);
+console.log("Output:", output);
